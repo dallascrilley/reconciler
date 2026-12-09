@@ -25,7 +25,7 @@ pnpm reset
 pnpm dev
 ```
 
-Open `http://localhost:3000`. Without an API key, proposals come from a deterministic canned provider and no external service is called. Set `RECONCILER_PROVIDER_API_KEY`, and optionally `RECONCILER_PROVIDER_URL`, to use a live proposal provider.
+Open `http://localhost:3000`. Without an API key, proposals come from a deterministic canned provider. Set `RECONCILER_PROVIDER_API_KEY`, and optionally `RECONCILER_PROVIDER_URL`, to use a live proposal provider.
 
 Runtime state is loaded from LibSQL on startup and saved after each proposal and review. Without `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, it uses the local file `data/reconciler.db`.
 
@@ -37,7 +37,7 @@ pnpm verify   # typecheck, 26 tests across 10 files, build
 
 The suite covers the detectors, proposal evaluation, review queue, state, storage, server, provider selection, dashboard, and dataset generator.
 
-CI (`.github/workflows/verify.yml`) runs the typecheck and the proposal evaluation gate on every push and pull request. The gate (`pnpm test:eval`) scores generated proposals case by case against the seeded ground truth, so a regression in proposals fails the build. CI does not call a live proposal provider; it uses the canned one.
+CI (`.github/workflows/verify.yml`) runs the typecheck and the proposal evaluation gate on pull requests and on pushes to `main`. The gate (`pnpm test:eval`) scores generated proposals case by case against the seeded ground truth, so a regression in proposals fails the build. CI does not call a live proposal provider; it uses the canned one.
 
 ## API
 
