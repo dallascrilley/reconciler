@@ -62,7 +62,7 @@ CI (`.github/workflows/verify.yml`) runs the typecheck and the proposal evaluati
 
 - `src/` is hand-written.
 - `vendor/catalog/` holds components copied from a private template catalog of mine.
-- `receipts/` and `.catalog/` record which catalog assets were copied and the command that copied them. `receipts/generated-vs-handwritten.json` lists the generated files. The command ledger is a replay, because the original command output was not captured at the first commit.
+- `receipts/` records which catalog assets were copied and the command that copied them. `receipts/generated-vs-handwritten.json` lists the generated files. The command ledger is a replay, because the original command output was not captured at the first commit.
 
 ## License
 
