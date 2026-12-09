@@ -54,11 +54,11 @@ Useful endpoints:
 
 `pnpm seed` regenerates `data/seeded-dataset.json` and `data/ground-truth.json` using seed `20260713`. `pnpm reset:db` resets a LibSQL database with the same seeded corpus. Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for a remote Turso database; without them, the runtime uses `data/reconciler.db`.
 
-When a remote Turso database is configured, the runtime also refreshes from the database revision before requests. Daily demo reset configuration (deployment secrets) is documented for maintainers in `docs/credentials.md`.
+When a remote Turso database is configured, the runtime also refreshes from the database revision before requests.
 
 ## Catalog composition receipts
 
-`receipts/generated/` contains the forms and analytics blueprint output. `receipts/catalog-install.json`, `.catalog/transactions/`, `receipts/command-ledger.json`, and `receipts/generated-vs-handwritten.json` record the copied catalog assets and replay command. The ledger is explicitly labeled as a replay because the original first-commit command receipt was not captured.
+`receipts/generated/` contains the forms and analytics blueprint output. `receipts/catalog-install.json`, `receipts/command-ledger.json`, and `receipts/generated-vs-handwritten.json` record the copied catalog assets and replay command. The ledger is explicitly labeled as a replay because the original first-commit command receipt was not captured.
 
 The source catalog and replay scripts live in `ai-templates`, a private repository; the consumer commit records the source revision used for the receipt.
 
