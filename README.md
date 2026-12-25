@@ -4,7 +4,7 @@ Finds invoices that don't match the contract, proposes a fix for each one, and c
 
 ![The review queue, showing five billing errors waiting for a decision](docs/review-queue.png)
 
-The idea comes from a billing audit I built for Meter, a private system that moves telecom usage into ConnectWise invoices. This is a smaller public version on made-up data: 202 accounts, 606 invoices, and five errors planted for it to find.
+The idea comes from Meter, a private billing integration I built as a freelancer. It turns telecom usage reports into ConnectWise charges. This is a smaller public version on made-up data: 202 accounts, 606 invoices, and five errors planted for it to find.
 
 ## What it catches
 
