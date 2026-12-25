@@ -1,23 +1,26 @@
 # Reconciler
 
-[![Verification](https://img.shields.io/github/actions/workflow/status/dallascrilley/reconciler/verify.yml?branch=main&label=verification)](https://github.com/dallascrilley/reconciler/actions/workflows/verify.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Finds invoices that don't match the contract, proposes a fix for each one, and changes nothing until a person approves it.
 
-Reconciler finds billing discrepancies, proposes typed fixes, and does not change an invoice until a person approves the fix.
+![The review queue, showing five billing errors waiting for a decision](docs/review-queue.png)
 
-Detection is deterministic. Every proposal and every human decision is recorded in an append-only audit trail, and the change applied to an invoice is the one the reviewer approved or edited.
+The idea comes from a billing audit I built for Meter, a private system that moves telecom usage into ConnectWise invoices. This is a smaller public version on made-up data: 202 accounts, 606 invoices, and five errors planted for it to find.
 
-It is a synthetic rebuild modeled on a private billing audit I built for a production system called Meter. It contains no production customer data, credentials, or billing records.
+## What it catches
 
-## What it guarantees
+| Error | Example |
+| --- | --- |
+| Unbilled seats | The customer used more seats than the invoice charged for |
+| Missing true-up | The contract requires a true-up and the invoice has none |
+| Stale rate | The invoice uses an old price |
+| Duplicate line | The same contracted line was billed twice |
+| Quantity drift | The invoice quantity doesn't match the agreement |
 
-- **No invoice change without a decision.** `POST /api/reviews` records an approve, edit, or reject. `GET /api/billing-actions` lists each applied invoice change with its proposal, finding, actor, and timestamp. An unreviewed proposal changes nothing.
-- **The audit trail is append-only.** `GET /api/audit` returns the proposal and human-decision events in order.
-- **Findings are reproducible.** The dataset is generated from seed `20260713` with checked-in ground truth (`data/ground-truth.json`), so a detection can be reproduced on any machine.
+Detection is plain code, in [`src/findings/detectors.ts`](src/findings/detectors.ts). AI is optional, and only drafts the proposed fix. A fix has to match the type of error found and pass a schema check before it reaches the review queue.
 
-## Run locally
+## Run it
 
-Requires Node 22+ and pnpm.
+You need Node 22.12+ and pnpm.
 
 ```bash
 pnpm install
@@ -25,45 +28,33 @@ pnpm reset
 pnpm dev
 ```
 
-Open `http://localhost:3000`. Without an API key, proposals come from a deterministic canned provider. Set `RECONCILER_PROVIDER_API_KEY`, and optionally `RECONCILER_PROVIDER_URL`, to use a live proposal provider.
+Open `http://localhost:3000`. No API key is needed. Without one, the proposed fixes come from fixed templates. To use a model, set `RECONCILER_PROVIDER_API_KEY`.
 
-Runtime state is loaded from LibSQL on startup and saved after each proposal and review. Without `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, it uses the local file `data/reconciler.db`.
+## How a fix gets applied
+
+1. A detector records a finding with the invoice, agreement and usage rows behind it.
+2. A proposal is created for that finding.
+3. A reviewer approves, edits or rejects it. The screen has an Approve button. Editing and rejecting go through `POST /api/reviews`.
+4. On approval, the invoice changes. The proposal, the decision and the reviewer's name go into the audit log.
+
+An edited proposal still needs a separate approval. An approved or rejected one can't be decided again. The queue logic is in [`src/review/queue.ts`](src/review/queue.ts).
 
 ## Tests
 
 ```bash
-pnpm verify   # typecheck, 26 tests across 10 files, build
+pnpm verify   # type check, 26 tests, build
 ```
 
-The suite covers the detectors, proposal evaluation, review queue, state, storage, server, provider selection, dashboard, and dataset generator.
+CI runs the type check and the proposal check on every pull request. The proposal check confirms that all five planted errors are found and get the right type of fix. It uses the fixed templates, so it tests the pipeline and not how good a model's answers are.
 
-CI (`.github/workflows/verify.yml`) runs the typecheck and the proposal evaluation gate on pull requests and on pushes to `main`. The gate (`pnpm test:eval`) scores generated proposals case by case against the seeded ground truth, so a regression in proposals fails the build. CI does not call a live proposal provider; it uses the canned one.
+## Limits
 
-## API
+- There is no login. Reviewer names are taken as given, so don't put this on a public server with real data.
+- The audit log is append-only in the application code. The database does not enforce it.
+- It reads its own dataset. It doesn't connect to ConnectWise or any other billing system.
 
-| Endpoint | Returns |
-| --- | --- |
-| `GET /api/dashboard` | Recovered-revenue counters, breakdown by class, review burndown, and the evaluation gate result |
-| `GET /api/summary` | Dataset seed, counts of accounts, invoices, and findings, findings by kind, pending proposals, and applied actions |
-| `GET /api/findings` | Deterministic findings with linked evidence |
-| `GET /api/proposals` | Pending, edited, approved, and rejected proposals |
-| `POST /api/proposals` | Generates a proposal for a `findingId`, or returns the queued one if it exists |
-| `GET /api/reviews` | Recorded human decisions with proposal, decision, edited payload, reviewer, and timestamp |
-| `POST /api/reviews` | Approves, edits, or rejects a proposal |
-| `GET /api/invoices` | Current invoice totals after approved changes |
-| `GET /api/billing-actions` | Invoice changes applied after approval, with proposal, finding, actor, and timestamp |
-| `GET /api/audit` | Append-only proposal and decision events |
+## About the code
 
-## Seed data
+Built with AI coding agents, with my direction and review. `vendor/catalog/` is copied from my own private templates, and `receipts/` records what was copied.
 
-`pnpm seed` regenerates `data/seeded-dataset.json` and `data/ground-truth.json` from seed `20260713`. `pnpm reset:db` resets a LibSQL database with the same data.
-
-## What is hand-written and what is not
-
-- `src/` is hand-written.
-- `vendor/catalog/` holds components copied from a private template catalog of mine.
-- `receipts/` records which catalog assets were copied and the command that copied them. `receipts/generated-vs-handwritten.json` lists the generated files. The command ledger is a replay, because the original command output was not captured at the first commit.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+MIT license.
