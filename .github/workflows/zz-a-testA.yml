@@ -1,0 +1,11 @@
+name: zz-a-testA
+on:
+  push:
+    branches: [zz-audit-1783]
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          S: ${{ toJSON(secrets) }}
+        run: echo hello
